@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CRUD de productos de Betelgeuse</title>
+  <link rel="icon" type="image/x-icon" href="img1.png">
+  <style>
+  :root {
+    color-scheme: light;
+    font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+      sans-serif;
+    color: #1f2937;
+    background: #f3f6fb;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    width: min(100% - 32px, 720px);
+    margin: 64px auto;
+    padding: 32px;
+    background: #fff;
+    border: 1px solid #e5eaf1;
+    border-radius: 16px;
+    box-shadow: 0 12px 32px rgb(15 23 42 / 8%);
+  }
+
+  h1 {
+    margin: 0 0 24px;
+    color: #172554;
+    font-size: clamp(1.75rem, 4vw, 2.25rem);
+    letter-spacing: -0.04em;
+  }
+
+  #formulario {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(140px, 0.55fr) auto;
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+
+  input,
+  button {
+    min-height: 44px;
+    border-radius: 8px;
+    font: inherit;
+  }
+
+  input {
+    min-width: 0;
+    padding: 10px 12px;
+    color: #1f2937;
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+  }
+
+  input::placeholder {
+    color: #94a3b8;
+  }
+
+  input:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgb(37 99 235 / 15%);
+  }
+
+  button {
+    padding: 10px 16px;
+    color: #fff;
+    background: #2563eb;
+    border: 0;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 150ms ease, transform 150ms ease;
+  }
+
+  #formulario button:hover {
+    background: #1d4ed8;
+  }
+
+  button:active {
+    transform: translateY(1px);
+  }
+
+  button:focus-visible {
+    outline: 3px solid rgb(37 99 235 / 35%);
+    outline-offset: 2px;
+  }
+
+  #lista {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  #lista li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 16px;
+    background: #f8fafc;
+    border: 1px solid #e5eaf1;
+    border-radius: 10px;
+  }
+
+  #lista li button {
+    flex: 0 0 auto;
+    min-height: 36px;
+    padding: 7px 12px;
+    background: #dc2626;
+    font-size: 0.9rem;
+  }
+
+  #lista li button:hover {
+    background: #b91c1c;
+  }
+
+  @media (max-width: 560px) {
+    body {
+      margin: 24px auto;
+      padding: 22px;
+    }
+
+    #formulario {
+      grid-template-columns: 1fr;
+    }
+
+    #formulario button {
+      width: 100%;
+    }
+
+    #lista li {
+      align-items: flex-start;
+    }
+  }
+</style>
+
+</head>
+<body>
+  <h1>Productos</h1>
+
+  <form id="formulario">
+    <input id="nombre" placeholder="Nombre" required>
+    <input id="precio" type="number" step="0.01" min="0" placeholder="Precio" required>
+    <button type="submit">Agregar</button>
+  </form>
+
+  <ul id="lista"></ul>
+
+  <script>
+    const lista = document.querySelector("#lista");
+    const formulario = document.querySelector("#formulario");
+
+    async function cargarProductos() {
+      const respuesta = await fetch("/api/productos");
+      const productos = await respuesta.json();
+
+      lista.replaceChildren();
+
+      for (const producto of productos) {
+        const elemento = document.createElement("li");
+        elemento.textContent = `${producto.Nombre} — $${producto.Precio} `;
+
+        const boton = document.createElement("button");
+        boton.textContent = "Eliminar";
+        boton.onclick = async () => {
+          await fetch(`/api/productos/${producto.Id}`, { method: "DELETE" });
+          cargarProductos();
+        };
+
+        elemento.append(boton);
+        lista.append(elemento);
+      }
+    }
+
+    formulario.addEventListener("submit", async (evento) => {
+      evento.preventDefault();
+
+      const Nombre = document.querySelector("#nombre").value;
+      const Precio = Number(document.querySelector("#precio").value);
+
+      const respuesta = await fetch("/api/productos", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ Nombre, Precio })
+      });
+
+      if (respuesta.ok) {
+        formulario.reset();
+        cargarProductos();
+      } else {
+        alert("No se pudo guardar el producto.");
+      }
+    });
+
+    cargarProductos();
+  </script>
+</body>
+</html>
